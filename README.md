@@ -32,14 +32,32 @@ The selected environment and URL appear at the top of the HTML report.
 2. In each, add the environment secret `TEST_USER_PASSWORD`. Optionally add an environment variable `BASE_URL`.
 3. Optional for `prod`: add required reviewers, so a prod run waits for approval.
 
-Pushes and pull requests test QA. To test another environment: Actions > Playwright Tests > Run workflow > choose it.
+Pushes and pull requests run QA's suite. To run another environment or suite: Actions > Playwright Tests > Run workflow > choose them.
+
+## Suites per environment
+Each environment runs its own suite by default (`defaultSuite` in `config/environments.ts`):
+
+| Environment | Default suite | What runs |
+|---|---|---|
+| dev | `api` | all API tests (no browser) |
+| qa | `regression` | every test |
+| prod | `smoke` | `@smoke` tests; ones that create data are skipped (prod is read-only) |
+
+Suites are defined in `config/suites.ts`. Override for one run with `TEST_SUITE`:
+```
+npx cross-env TEST_ENV=qa TEST_SUITE=smoke playwright test   # quick check of QA
+npx cross-env TEST_ENV=dev TEST_SUITE=regression playwright test
+```
+A suite that runs only some projects (like `api`) hides the others, so `--project=ui` needs `TEST_SUITE=regression`.
+To put a test in the smoke suite, add `@smoke` to its title.
 
 ## Run
 ```
 npm install
 npx playwright install chromium
-npm test                 # everything, against QA (about 1-2 minutes)
-npm run test:prod        # read-only checks against Prod (or test:dev / test:qa)
+npm test                 # QA regression (about 1-2 minutes)
+npm run test:dev         # Dev: API suite
+npm run test:prod        # Prod: smoke suite, read-only
 npm run test:api         # API only, no browser
 npm run test:ui          # browser tests
 npm run test:e2e         # end-to-end journeys
@@ -52,7 +70,8 @@ npm run report           # HTML report with traces, screenshots and videos of fa
 ## Layout
 ```
 playwright.config.ts   projects: api, ui, e2e; data-qa is the test id attribute
-config/environments.ts dev / qa / prod settings (URL, workers, retries, read-only)
+config/environments.ts dev / qa / prod settings (URL, workers, retries, read-only, default suite)
+config/suites.ts       test suites: smoke, regression, api
 fixtures/index.ts      page objects, API client, ad blocking, test users
 pages/                 page objects (login, signup, products, product details, cart, checkout, payment)
 api/client.ts          API client
