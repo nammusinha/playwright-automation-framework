@@ -10,11 +10,36 @@ Tests for the practice shop https://automationexercise.com, covering:
 
 Each area has positive and negative cases. Titles carry tags: `@smoke`, `@negative`, `@boundary`.
 
+## Environments (Dev, QA, Prod)
+Choose the target with `TEST_ENV=dev|qa|prod` (default `qa`), or use `npm run test:dev`, `test:qa` or `test:prod`.
+
+| What | Where |
+|---|---|
+| URL, workers, retries, read-only flag (not secret) | `config/environments.ts` (committed) |
+| Secrets, locally | `.env.dev`, `.env.qa`, `.env.prod`, or a shared `.env` (all git-ignored; see `.env.example`) |
+| Secrets, GitHub Actions | GitHub Environments `dev`, `qa`, `prod`, each with its own `TEST_USER_PASSWORD` secret |
+
+A variable already set in the shell or by GitHub wins, then `.env.<env>`, then `.env`.
+If `TEST_USER_PASSWORD` is missing, the run stops with a message saying how to set it.
+
+**Prod is read-only:** tests that create, change or delete data (accounts, orders) are skipped there,
+so only the read-only checks run. Change `readOnly` in `config/environments.ts` to adjust.
+
+The selected environment and URL appear at the top of the HTML report.
+
+### GitHub setup (one time)
+1. Settings > Environments > create `dev`, `qa` and `prod`.
+2. In each, add the environment secret `TEST_USER_PASSWORD`. Optionally add an environment variable `BASE_URL`.
+3. Optional for `prod`: add required reviewers, so a prod run waits for approval.
+
+Pushes and pull requests test QA. To test another environment: Actions > Playwright Tests > Run workflow > choose it.
+
 ## Run
 ```
 npm install
 npx playwright install chromium
-npm test                 # everything (about 1-2 minutes)
+npm test                 # everything, against QA (about 1-2 minutes)
+npm run test:prod        # read-only checks against Prod (or test:dev / test:qa)
 npm run test:api         # API only, no browser
 npm run test:ui          # browser tests
 npm run test:e2e         # end-to-end journeys
@@ -27,6 +52,7 @@ npm run report           # HTML report with traces, screenshots and videos of fa
 ## Layout
 ```
 playwright.config.ts   projects: api, ui, e2e; data-qa is the test id attribute
+config/environments.ts dev / qa / prod settings (URL, workers, retries, read-only)
 fixtures/index.ts      page objects, API client, ad blocking, test users
 pages/                 page objects (login, signup, products, product details, cart, checkout, payment)
 api/client.ts          API client

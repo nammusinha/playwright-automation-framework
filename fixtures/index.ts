@@ -6,6 +6,7 @@ import { AccountStatusPage, SignupPage } from '../pages/signup-page';
 import { ProductDetailsPage, ProductsPage } from '../pages/products-page';
 import { CartPage, CheckoutPage, PaymentPage } from '../pages/cart-page';
 import { newUser, type User } from '../utils/test-data';
+import { currentEnv } from '../config/environments';
 
 /**
  * The site serves Google ads, including a full-screen "vignette" that hijacks
@@ -60,7 +61,11 @@ export const test = base.extend<Fixtures>({
   checkoutPage: async ({ page }, use) => use(new CheckoutPage(page)),
   paymentPage: async ({ page }, use) => use(new PaymentPage(page)),
 
-  cleanupUser: async ({ api }, use) => {
+  // Every test that creates data (accounts, and orders placed with them) uses this fixture,
+  // directly or through registeredUser, so read-only environments skip them here.
+  cleanupUser: async ({ api }, use, testInfo) => {
+    const env = currentEnv();
+    testInfo.skip(env.readOnly, `${env.name} is read-only: this test creates data`);
     const users: Pick<User, 'email' | 'password'>[] = [];
     await use((user) => users.push(user));
     // Best effort: the test may already have deleted the account.

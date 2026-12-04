@@ -4,10 +4,26 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  # Manual run: Actions > Playwright Tests > Run workflow > pick an environment.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to test
+        type: choice
+        options: [ dev, qa, prod ]
+        default: qa
 jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    # Pushes and pull requests test QA. Secrets and variables come from the GitHub Environment
+    # of this name: Settings > Environments > dev | qa | prod.
+    environment: ${{ inputs.environment || 'qa' }}
+    env:
+      TEST_ENV: ${{ inputs.environment || 'qa' }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      # Optional Environment variable (not secret); empty means use config/environments.ts.
+      BASE_URL: ${{ vars.BASE_URL }}
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
@@ -16,12 +32,13 @@ jobs:
     - name: Install dependencies
       run: npm ci
     - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
+      # All projects run in Chromium.
+      run: npx playwright install --with-deps chromium
+    - name: Run Playwright tests (${{ env.TEST_ENV }})
       run: npx playwright test
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
-        name: playwright-report
+        name: playwright-report-${{ env.TEST_ENV }}
         path: playwright-report/
         retention-days: 30

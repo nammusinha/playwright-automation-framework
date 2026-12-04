@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "pages/**/*", "fixtures/**/*", "api/**/*", "utils/**/*", "tests/**/*"]
+  "include": ["playwright.config.ts", "config/**/*", "pages/**/*", "fixtures/**/*", "api/**/*", "utils/**/*", "tests/**/*"]
 }

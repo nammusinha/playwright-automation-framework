@@ -59,9 +59,10 @@ test.describe('Registration', () => {
   });
 
   test('account is not created while a required field is empty @negative', async ({
-    page, loginPage, signupPage, api,
+    page, loginPage, signupPage, api, cleanupUser,
   }) => {
     const user = newUser();
+    cleanupUser(user); // only matters if the form wrongly creates the account
     await loginPage.goto();
     await loginPage.startSignup(user.name, user.email);
     await signupPage.fillAccountInformation(user);
