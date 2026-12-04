@@ -21,12 +21,14 @@ export interface EnvironmentConfig {
   readOnly: boolean;
   workers: number;
   retries: number;
+  /** Suite run when TEST_SUITE is not set (config/suites.ts). */
+  defaultSuite: 'smoke' | 'regression' | 'api';
 }
 
 export const environments: Record<EnvName, EnvironmentConfig> = {
-  dev: { name: 'dev', baseURL: 'https://automationexercise.com', readOnly: false, workers: 3, retries: 2 },
-  qa: { name: 'qa', baseURL: 'https://automationexercise.com', readOnly: false, workers: 3, retries: 2 },
-  prod: { name: 'prod', baseURL: 'https://automationexercise.com', readOnly: true, workers: 2, retries: 1 },
+  dev: { name: 'dev', baseURL: 'https://automationexercise.com', readOnly: false, workers: 3, retries: 2, defaultSuite: 'api' },
+  qa: { name: 'qa', baseURL: 'https://automationexercise.com', readOnly: false, workers: 3, retries: 2, defaultSuite: 'regression' },
+  prod: { name: 'prod', baseURL: 'https://automationexercise.com', readOnly: true, workers: 2, retries: 1, defaultSuite: 'smoke' },
 };
 
 export function envName(): EnvName {

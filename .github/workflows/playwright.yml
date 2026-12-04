@@ -12,6 +12,11 @@ on:
         type: choice
         options: [ dev, qa, prod ]
         default: qa
+      suite:
+        description: Suite to run (default = the environment's own suite)
+        type: choice
+        options: [ default, smoke, regression, api ]
+        default: default
 jobs:
   test:
     timeout-minutes: 60
@@ -21,6 +26,8 @@ jobs:
     environment: ${{ inputs.environment || 'qa' }}
     env:
       TEST_ENV: ${{ inputs.environment || 'qa' }}
+      # Empty = the environment's default suite: dev -> api, qa -> regression, prod -> smoke.
+      TEST_SUITE: ${{ inputs.suite != 'default' && inputs.suite || '' }}
       TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
       # Optional Environment variable (not secret); empty means use config/environments.ts.
       BASE_URL: ${{ vars.BASE_URL }}
@@ -39,6 +46,6 @@ jobs:
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
-        name: playwright-report-${{ env.TEST_ENV }}
+        name: playwright-report-${{ env.TEST_ENV }}-${{ env.TEST_SUITE || 'default' }}
         path: playwright-report/
         retention-days: 30
