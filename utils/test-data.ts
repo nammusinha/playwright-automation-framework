@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { requiredEnv } from './env';
 
 /** Account fields, named as the createAccount API expects them. */
 export interface User {
@@ -32,7 +33,7 @@ export function newUser(overrides: Partial<User> = {}): User {
   return {
     name: 'Pw Tester',
     email: uniqueEmail(),
-    password: 'Pw!Test12345',
+    password: requiredEnv('TEST_USER_PASSWORD'),
     title: 'Mr',
     birth_date: '10',
     birth_month: 'May',

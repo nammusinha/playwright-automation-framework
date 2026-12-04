@@ -1,10 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
+import { currentEnv, envName } from './config/environments';
+
+// Local secrets (git-ignored files). A variable that is already set always wins, so the order is:
+// shell / GitHub secrets, then .env.<TEST_ENV> (e.g. .env.qa), then .env (shared by all environments).
+for (const file of [`.env.${envName()}`, '.env']) {
+  try {
+    process.loadEnvFile(file);
+  } catch {
+    // File not present: fine.
+  }
+}
+const env = currentEnv();
 
 /**
  * Automation Exercise (https://automationexercise.com) test suite.
  *   ui   : browser tests (tests/ui)
  *   e2e  : UI + API hybrid journeys (tests/e2e)
  *   api  : REST API tests, no browser (tests/api)
+ * Environment: TEST_ENV=dev|qa|prod (default qa), see config/environments.ts.
  */
 export default defineConfig({
   testDir: './tests',
@@ -14,12 +27,14 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // The public site sometimes answers "This website is under heavy load (queue full)".
   // Retries absorb that; such failures are labelled "site overloaded" in the report.
-  retries: 2,
-  // A shared practice site: keep the load modest.
-  workers: 3,
+  // Retries and workers are set per environment in config/environments.ts.
+  retries: env.retries,
+  workers: env.workers,
   reporter: [['list'], ['html', { open: 'never' }]],
+  // Shown at the top of the HTML report.
+  metadata: { environment: env.name, baseURL: env.baseURL, readOnly: env.readOnly },
   use: {
-    baseURL: process.env.BASE_URL ?? 'https://automationexercise.com',
+    baseURL: env.baseURL,
     // The site marks its forms with data-qa="…": page.getByTestId('login-email').
     testIdAttribute: 'data-qa',
     trace: 'retain-on-failure',
